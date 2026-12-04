@@ -15,14 +15,12 @@ export const INSTRUMENT_OPTIONS = [
 
 /** "How did you hear about us?" — `Referral` also shows the "Who referred you?" field. */
 export const SOURCE_OPTIONS = [
-  "Meta ads",
   "Kijiji",
-  "What's Up Guelph",
-  "Poster QR code",
+  "Poster",
   "Referral",
   "Google",
   "Our email",
   "Recital",
-  "Word of mouth (other)",
+  "Word of mouth",
   "Other",
 ] as const;
