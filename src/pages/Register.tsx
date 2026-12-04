@@ -16,7 +16,7 @@ const Register = () => {
           variant="h2"
           sx={{ color: "#26394F", mb: 1, fontStyle: "italic" }}
         >
-          Register
+          Book your free trial lesson
         </Typography>
         <Typography
           sx={{
@@ -28,7 +28,7 @@ const Register = () => {
             lineHeight: 1.8,
           }}
         >
-          Fill out the form below and we'll be in touch to get you started.
+          Tell us a little about your family and we'll call you within 24 hours to book your free trial lesson.
         </Typography>
         <Typography
           sx={{
@@ -51,7 +51,7 @@ const Register = () => {
           >
             Required:
           </Box>{" "}
-          name and email.{" "}
+          name, email, phone, postal code, student(s) and age(s), and how you heard about us.{" "}
           <Box
             component="span"
             sx={{
@@ -62,10 +62,14 @@ const Register = () => {
           >
             Optional:
           </Box>{" "}
-          phone and instrument — adding them helps us respond faster.
+          instrument and message — adding them helps us match you with the right teacher.
         </Typography>
 
-        <ContactForm messagePlaceholder="Tell us about yourself! Please include the instrument or teacher you're interested in." />
+        <ContactForm
+          variant="register"
+          submitLabel="Book my free trial"
+          messagePlaceholder="Anything else we should know? (Optional) e.g. a teacher you're interested in, experience so far"
+        />
       </Container>
     </Box>
   );

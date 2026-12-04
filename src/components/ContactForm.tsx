@@ -22,6 +22,7 @@ import FacebookIcon from "@mui/icons-material/Facebook";
 import InstagramIcon from "@mui/icons-material/Instagram";
 import YouTubeIcon from "@mui/icons-material/YouTube";
 import { INSTRUMENT_SUGGESTIONS } from "../data/instrumentOptions";
+import { INSTRUMENT_OPTIONS, SOURCE_OPTIONS } from "../data/registerOptions";
 
 const inputSx = {
   "& .MuiOutlinedInput-root": {
@@ -49,15 +50,41 @@ const inputSx = {
   },
 };
 
+/** Native <select> styling to match the text inputs (placeholder-coloured until chosen). */
+const selectSx = (hasValue: boolean) => ({
+  ...inputSx,
+  "& .MuiNativeSelect-select": {
+    color: hasValue ? "#26394F" : "rgba(38,57,79,0.5)",
+    // Tighter tracking on phones so "How did you hear about us?" fits.
+    letterSpacing: { xs: "0.03em", sm: "0.1em" },
+  },
+  "& .MuiNativeSelect-select option": { color: "#26394F" },
+});
+
+// Canadian postal code, with or without the middle space (e.g. N1H 2X3 / n1h2x3).
+const POSTAL_CODE_PATTERN = "[A-Za-z]\\d[A-Za-z] ?\\d[A-Za-z]\\d";
+
 interface Props {
   messagePlaceholder?: string;
+  /** "register" shows the free-trial fields (/register); "contact" is the short home-page form. */
+  variant?: "contact" | "register";
+  submitLabel?: string;
 }
 
 const ContactForm = ({
   messagePlaceholder = "Insert your message!",
+  variant = "contact",
+  submitLabel = "Send Message",
 }: Props) => {
+  const isRegister = variant === "register";
   const [searchParams] = useSearchParams();
-  const refId = searchParams.get("refId");
+  const refId = searchParams.get("refId")?.trim() || "";
+  const utmSource = searchParams.get("utm_source") ?? "";
+  const utmCampaign = searchParams.get("utm_campaign") ?? "";
+  const initialSource = refId ? "Referral" : "";
+  const [source, setSource] = useState(initialSource);
+  const [instrument, setInstrument] = useState("");
+  const [sending, setSending] = useState(false);
   const [toast, setToast] = useState<{
     open: boolean;
     severity: "success" | "error";
@@ -65,34 +92,59 @@ const ContactForm = ({
   }>({ open: false, severity: "success", message: "" });
 
   const sendEmail = (e: FormEvent<HTMLFormElement>) => {
+    // The form must never submit natively: its data would end up in the URL.
     e.preventDefault();
+    if (sending) return;
     const form = e.currentTarget;
 
-    let timeInput = form.querySelector(
-      'input[name="time"]',
-    ) as HTMLInputElement | null;
-    if (!timeInput) {
-      timeInput = document.createElement("input");
-      timeInput.type = "hidden";
-      timeInput.name = "time";
-      form.appendChild(timeInput);
-    }
-    timeInput.value = new Date().toLocaleString();
+    const params: Record<string, string> = {};
+    new FormData(form).forEach((value, key) => {
+      if (typeof value === "string") params[key] = value.trim();
+    });
 
+    const now = new Date();
+    params.time = now.toLocaleString();
+    params.date = now.toLocaleDateString("en-CA"); // YYYY-MM-DD for the lead tracker
+
+    if (params.postalCode) {
+      params.postalCode = params.postalCode.toUpperCase().replace(/\s+/g, "");
+    }
+    // Referral links (?refId=) count as a referral even on the short contact form.
+    if (refId && !params.source) params.source = "Referral";
+    if (params.source === "Referral") {
+      params.referredBy ||= refId;
+    } else {
+      delete params.referredBy;
+    }
+    // Leave empty values out, so the template's {{#field}} sections don't render.
+    for (const key of Object.keys(params)) {
+      if (!params[key]) delete params[key];
+    }
+
+    const templateId = isRegister
+      ? import.meta.env.VITE_EMAILJS_REGISTER_TEMPLATE_ID?.trim() ||
+        import.meta.env.VITE_EMAILJS_TEMPLATE_ID
+      : import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
+
+    setSending(true);
     emailjs
-      .sendForm(
+      .send(
         import.meta.env.VITE_EMAILJS_SERVICE_ID,
-        import.meta.env.VITE_EMAILJS_TEMPLATE_ID,
-        form,
+        templateId,
+        params,
         import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
       )
       .then(
         () => {
           form.reset();
+          setSource(initialSource);
+          setInstrument("");
           setToast({
             open: true,
             severity: "success",
-            message: "Message sent successfully!",
+            message: isRegister
+              ? "Thanks! We'll call you within 24 hours to book your free trial."
+              : "Message sent successfully!",
           });
         },
         () => {
@@ -102,7 +154,8 @@ const ContactForm = ({
             message: "Something went wrong. Please try again.",
           });
         },
-      );
+      )
+      .finally(() => setSending(false));
   };
 
   return (
@@ -112,6 +165,7 @@ const ContactForm = ({
         <Grid size={{ xs: 12, lg: 6 }}>
           <Box
             component="form"
+            method="post"
             onSubmit={sendEmail}
             sx={{ display: "flex", flexDirection: "column", gap: 2 }}
           >
@@ -140,8 +194,10 @@ const ContactForm = ({
               fullWidth
               name="email"
               type="email"
+              autoComplete="email"
               placeholder="Email Address"
               required
+              slotProps={{ htmlInput: { "aria-label": "Email address" } }}
               sx={inputSx}
             />
             <TextField
@@ -150,64 +206,178 @@ const ContactForm = ({
               type="tel"
               inputMode="tel"
               autoComplete="tel"
-              placeholder="Phone Number (Optional)"
-              sx={inputSx}
-            />
-            <Autocomplete
-              freeSolo
-              options={[...INSTRUMENT_SUGGESTIONS]}
-              sx={inputSx}
-              renderInput={(params) => (
-                <TextField
-                  {...params}
-                  name="instrument"
-                  placeholder="Instrument (Optional)"
-                  sx={inputSx}
-                />
-              )}
-            />
-            <TextField
-              fullWidth
-              name="message"
-              multiline
-              rows={5}
-              placeholder={messagePlaceholder}
+              placeholder={isRegister ? "Phone Number" : "Phone Number (Optional)"}
+              required={isRegister}
+              slotProps={{ htmlInput: { "aria-label": "Phone number" } }}
               sx={inputSx}
             />
 
-            <Autocomplete
-              freeSolo
-              disabled={!!refId}
-              value={refId ? `Referred by ${refId}` : undefined}
-              options={[
-                "Facebook",
-                "Instagram",
-                "YouTube",
-                "Google Search",
-                "Word of Mouth",
-                "Flyer / Poster",
-              ]}
-              sx={{
-                "&.Mui-disabled .MuiOutlinedInput-root": { bgcolor: "#FFFBEF" },
-                "&.Mui-disabled .MuiInputBase-input.Mui-disabled": {
-                  WebkitTextFillColor: "#26394F",
-                  color: "#26394F",
-                },
-              }}
-              renderInput={(params) => (
+            {isRegister ? (
+              <>
                 <TextField
-                  {...params}
-                  name="referral"
-                  placeholder="How Did You Hear About Us?"
+                  fullWidth
+                  name="postalCode"
+                  autoComplete="postal-code"
+                  placeholder="Postal Code"
+                  required
+                  slotProps={{
+                    htmlInput: {
+                      "aria-label": "Postal code",
+                      pattern: POSTAL_CODE_PATTERN,
+                      title: "A Canadian postal code, e.g. N1H 2X3",
+                      maxLength: 7,
+                      autoCapitalize: "characters",
+                      spellCheck: false,
+                    },
+                  }}
+                  sx={{
+                    ...inputSx,
+                    "& .MuiInputBase-input:not(:placeholder-shown)": {
+                      textTransform: "uppercase",
+                    },
+                  }}
+                />
+                <TextField
+                  fullWidth
+                  name="students"
+                  placeholder="Student(s) and age(s)"
+                  required
+                  helperText="e.g. Emma 7, Leo 10"
+                  slotProps={{
+                    htmlInput: { "aria-label": "Student(s) and age(s)" },
+                    formHelperText: {
+                      sx: { color: "#26394F", mx: 0, letterSpacing: "0.05em" },
+                    },
+                  }}
                   sx={inputSx}
                 />
-              )}
-            />
+                <TextField
+                  select
+                  fullWidth
+                  name="instrument"
+                  value={instrument}
+                  onChange={(e) => setInstrument(e.target.value)}
+                  slotProps={{
+                    select: { native: true },
+                    htmlInput: { "aria-label": "Instrument (optional)" },
+                  }}
+                  sx={selectSx(!!instrument)}
+                >
+                  <option value="">Instrument (Optional)</option>
+                  {INSTRUMENT_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </TextField>
+                <TextField
+                  select
+                  fullWidth
+                  name="source"
+                  required
+                  value={source}
+                  onChange={(e) => setSource(e.target.value)}
+                  slotProps={{
+                    select: { native: true },
+                    htmlInput: { "aria-label": "How did you hear about us?" },
+                  }}
+                  sx={selectSx(!!source)}
+                >
+                  <option value="" disabled>
+                    How Did You Hear About Us?
+                  </option>
+                  {SOURCE_OPTIONS.map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+                </TextField>
+                {source === "Referral" && (
+                  <TextField
+                    fullWidth
+                    name="referredBy"
+                    placeholder="Who Referred You?"
+                    defaultValue={refId}
+                    slotProps={{
+                      htmlInput: { "aria-label": "Who referred you?" },
+                    }}
+                    sx={inputSx}
+                  />
+                )}
+                <TextField
+                  fullWidth
+                  name="message"
+                  multiline
+                  rows={5}
+                  placeholder={messagePlaceholder}
+                  slotProps={{
+                    htmlInput: { "aria-label": "Message (optional)" },
+                  }}
+                  sx={inputSx}
+                />
+                <input type="hidden" name="utmSource" value={utmSource} />
+                <input type="hidden" name="utmCampaign" value={utmCampaign} />
+              </>
+            ) : (
+              <>
+                <Autocomplete
+                  freeSolo
+                  options={[...INSTRUMENT_SUGGESTIONS]}
+                  sx={inputSx}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      name="instrument"
+                      placeholder="Instrument (Optional)"
+                      sx={inputSx}
+                    />
+                  )}
+                />
+                <TextField
+                  fullWidth
+                  name="message"
+                  multiline
+                  rows={5}
+                  placeholder={messagePlaceholder}
+                  sx={inputSx}
+                />
+
+                <Autocomplete
+                  freeSolo
+                  disabled={!!refId}
+                  value={refId ? `Referred by ${refId}` : undefined}
+                  options={[
+                    "Facebook",
+                    "Instagram",
+                    "YouTube",
+                    "Google Search",
+                    "Word of Mouth",
+                    "Flyer / Poster",
+                  ]}
+                  sx={{
+                    "&.Mui-disabled .MuiOutlinedInput-root": { bgcolor: "#FFFBEF" },
+                    "&.Mui-disabled .MuiInputBase-input.Mui-disabled": {
+                      WebkitTextFillColor: "#26394F",
+                      color: "#26394F",
+                    },
+                  }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      name="source"
+                      placeholder="How Did You Hear About Us?"
+                      sx={inputSx}
+                    />
+                  )}
+                />
+              </>
+            )}
 
             <Box sx={{ pt: 1 }}>
               <Button
                 type="submit"
                 variant="contained"
+                disabled={sending}
                 endIcon={<SendIcon />}
                 sx={{
                   bgcolor: { xs: "#26394F", md: "#AC3F30" },
@@ -222,7 +392,7 @@ const ContactForm = ({
                   "&:hover": { bgcolor: { xs: "#1a2836", md: "#8e3427" } },
                 }}
               >
-                Send Message
+                {sending ? "Sending…" : submitLabel}
               </Button>
             </Box>
           </Box>
@@ -249,7 +419,7 @@ const ContactForm = ({
                     text: "maplekeymusic.academy@gmail.com",
                     href: "mailto:maplekeymusic.academy@gmail.com",
                   },
-                  { icon: <LocationOnIcon />, text: "Toronto, ON" },
+                  { icon: <LocationOnIcon />, text: "Toronto & Guelph" },
                 ].map((item, i) => (
                   <Box
                     key={i}
