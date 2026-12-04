@@ -1,5 +1,5 @@
 import emailjs from "@emailjs/browser";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Autocomplete,
@@ -18,6 +18,8 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import EmailIcon from "@mui/icons-material/Email";
 import LocationOnIcon from "@mui/icons-material/LocationOn";
 import SendIcon from "@mui/icons-material/Send";
+import AddIcon from "@mui/icons-material/Add";
+import CloseIcon from "@mui/icons-material/Close";
 import FacebookIcon from "@mui/icons-material/Facebook";
 import InstagramIcon from "@mui/icons-material/Instagram";
 import YouTubeIcon from "@mui/icons-material/YouTube";
@@ -61,6 +63,13 @@ const selectSx = (hasValue: boolean) => ({
   "& .MuiNativeSelect-select option": { color: "#26394F" },
 });
 
+const MAX_STUDENTS = 8;
+
+interface Student {
+  name: string;
+  age: string;
+}
+
 // Canadian postal code, with or without the middle space (e.g. N1H 2X3 / n1h2x3).
 const POSTAL_CODE_PATTERN = "[A-Za-z]\\d[A-Za-z] ?\\d[A-Za-z]\\d";
 
@@ -85,6 +94,22 @@ const ContactForm = ({
   const [source, setSource] = useState(initialSource);
   const [instrument, setInstrument] = useState("");
   const [sending, setSending] = useState(false);
+  // One entry per student row. Ids keep each row's inputs in place when another is removed.
+  const nextStudentId = useRef(1);
+  const [studentIds, setStudentIds] = useState<number[]>([0]);
+  const [focusStudentId, setFocusStudentId] = useState<number | null>(null);
+  const addStudentRef = useRef<HTMLButtonElement>(null);
+
+  const addStudent = () => {
+    const id = nextStudentId.current++;
+    setStudentIds((ids) => [...ids, id]);
+    setFocusStudentId(id);
+  };
+  const removeStudent = (id: number) => {
+    setStudentIds((ids) => ids.filter((x) => x !== id));
+    // The removed row's button is gone; move focus to "Add another student" once it renders.
+    requestAnimationFrame(() => addStudentRef.current?.focus());
+  };
   const [toast, setToast] = useState<{
     open: boolean;
     severity: "success" | "error";
@@ -97,10 +122,25 @@ const ContactForm = ({
     if (sending) return;
     const form = e.currentTarget;
 
+    const data = new FormData(form);
     const params: Record<string, string> = {};
-    new FormData(form).forEach((value, key) => {
+    data.forEach((value, key) => {
+      if (key === "studentName" || key === "studentAge") return;
       if (typeof value === "string") params[key] = value.trim();
     });
+
+    // Student rows: parallel name/age inputs, in the order they appear on the form.
+    const names = data.getAll("studentName").map((v) => String(v).trim());
+    const ages = data.getAll("studentAge").map((v) => String(v).trim());
+    const students: Student[] = names
+      .map((name, i) => ({ name, age: ages[i] ?? "" }))
+      .filter((st) => st.name || st.age);
+    if (students.length) {
+      // One line for the lead tracker, e.g. "Emma 7, Leo 10".
+      params.studentSummary = students
+        .map((st) => [st.name, st.age].filter(Boolean).join(" "))
+        .join(", ");
+    }
 
     const now = new Date();
     params.time = now.toLocaleString();
@@ -131,7 +171,8 @@ const ContactForm = ({
       .send(
         import.meta.env.VITE_EMAILJS_SERVICE_ID,
         templateId,
-        params,
+        // `students` is a list: the template repeats its {{#students}} rows per student.
+        students.length ? { ...params, students } : params,
         import.meta.env.VITE_EMAILJS_PUBLIC_KEY,
       )
       .then(
@@ -139,6 +180,8 @@ const ContactForm = ({
           form.reset();
           setSource(initialSource);
           setInstrument("");
+          setStudentIds([nextStudentId.current++]);
+          setFocusStudentId(null);
           setToast({
             open: true,
             severity: "success",
@@ -237,20 +280,89 @@ const ContactForm = ({
                     },
                   }}
                 />
-                <TextField
-                  fullWidth
-                  name="students"
-                  placeholder="Student(s) and age(s)"
-                  required
-                  helperText="e.g. Emma 7, Leo 10"
-                  slotProps={{
-                    htmlInput: { "aria-label": "Student(s) and age(s)" },
-                    formHelperText: {
-                      sx: { color: "#26394F", mx: 0, letterSpacing: "0.05em" },
-                    },
-                  }}
-                  sx={inputSx}
-                />
+                <Box
+                  component="fieldset"
+                  sx={{ border: 0, m: 0, p: 0, minWidth: 0 }}
+                >
+                  <Box
+                    component="legend"
+                    sx={{
+                      p: 0,
+                      mb: 1,
+                      color: "#26394F",
+                      fontSize: "0.75rem",
+                      fontWeight: 700,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.08em",
+                    }}
+                  >
+                    Student(s)
+                  </Box>
+                  <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
+                    {studentIds.map((id, index) => {
+                      const n = index + 1;
+                      return (
+                        <Box key={id} sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+                          <TextField
+                            name="studentName"
+                            placeholder="Student Name"
+                            required
+                            autoComplete="off"
+                            autoFocus={id === focusStudentId}
+                            slotProps={{
+                              htmlInput: { "aria-label": `Student ${n} name` },
+                            }}
+                            sx={{ ...inputSx, flex: 1, minWidth: 0 }}
+                          />
+                          <TextField
+                            name="studentAge"
+                            placeholder="Age"
+                            required
+                            slotProps={{
+                              htmlInput: {
+                                "aria-label": `Student ${n} age`,
+                                inputMode: "numeric",
+                                pattern: "[0-9]{1,2}",
+                                maxLength: 2,
+                                title: "Age in years, e.g. 7",
+                              },
+                            }}
+                            sx={{ ...inputSx, width: "5.5rem", flexShrink: 0 }}
+                          />
+                          {studentIds.length > 1 && (
+                            <IconButton
+                              type="button"
+                              onClick={() => removeStudent(id)}
+                              aria-label={`Remove student ${n}`}
+                              sx={{ color: "#26394F", width: 44, height: 44, flexShrink: 0 }}
+                            >
+                              <CloseIcon />
+                            </IconButton>
+                          )}
+                        </Box>
+                      );
+                    })}
+                  </Box>
+                  {studentIds.length < MAX_STUDENTS && (
+                    <Button
+                      ref={addStudentRef}
+                      type="button"
+                      onClick={addStudent}
+                      startIcon={<AddIcon />}
+                      sx={{
+                        mt: 1,
+                        minHeight: 44,
+                        px: 1,
+                        color: "#26394F",
+                        fontSize: "0.75rem",
+                        fontWeight: 700,
+                        letterSpacing: "0.08em",
+                      }}
+                    >
+                      Add another student
+                    </Button>
+                  )}
+                </Box>
                 <TextField
                   select
                   fullWidth
