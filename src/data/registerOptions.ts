@@ -21,7 +21,7 @@ export const SOURCE_OPTIONS = [
   "Poster QR code",
   "Referral",
   "Google",
-  "Email to families",
+  "Our email",
   "Recital",
   "Word of mouth (other)",
   "Other",

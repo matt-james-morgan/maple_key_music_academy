@@ -33,7 +33,7 @@ const Contact = () => {
         <Typography variant="h3" sx={{ color: "#26394F", mb: 4 }}>
           Register
         </Typography>
-        <ContactForm messagePlaceholder="Insert your message!" />
+        <ContactForm />
       </Container>
     </Box>
   );
