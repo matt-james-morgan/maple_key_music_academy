@@ -1,0 +1,127 @@
+<!--
+  Lead notification email for the free-trial form on /register and the home
+  page's #contact section (MAP-330).
+  Lives in the EmailJS dashboard (Email Templates), not in the app: paste this
+  into the template's HTML editor. Sent by src/components/ContactForm.tsx via
+  emailjs.send(), with VITE_EMAILJS_REGISTER_TEMPLATE_ID (falls back to
+  VITE_EMAILJS_TEMPLATE_ID).
+
+  Conditionals use EmailJS's Mustache syntax: a "#field" section renders only
+  when the field is non-empty. The form leaves out empty fields.
+  "students" is a list of name/age pairs, so its section repeats once per
+  student. "studentSummary" is the same list on one line ("Emma 7, Leo 10").
+  (No double braces in this comment: Mustache would parse them.)
+-->
+<div style="font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; max-width: 600px; margin: 0 auto; background-color: #ffffff;">
+
+  <!-- Header -->
+  <div style="background-color: #26394F; padding: 30px 40px; border-radius: 8px 8px 0 0;">
+    <h1 style="margin: 0; color: #FFFBEF; font-size: 22px; font-weight: 600;">New Free Trial Request</h1>
+    <p style="margin: 8px 0 0; color: #96B3AD; font-size: 14px;">{{firstName}} {{lastName}} has submitted a registration form.</p>
+  </div>
+
+  <!-- 24-hour call reminder -->
+  <div style="background-color: #AC3F30; padding: 12px 40px;">
+    <p style="margin: 0; color: #FFFBEF; font-size: 14px; font-weight: 600;">
+      &#x260E;&#xFE0F; Call within 24 hours, then log the date in the lead tracker (Date first contacted).
+    </p>
+  </div>
+
+  <!-- Body -->
+  <div style="padding: 32px 40px; border: 1px solid #e8e8e8; border-top: none; border-radius: 0 0 8px 8px;">
+
+    <!-- Sender info -->
+    <table role="presentation" style="width: 100%; margin-bottom: 28px; padding-bottom: 24px; border-bottom: 1px solid #eee;">
+      <tr>
+        <td style="width: 48px; vertical-align: top;">
+          <div style="background-color: #96B3AD; width: 48px; height: 48px; border-radius: 50%; text-align: center; line-height: 48px; font-size: 22px;">&#x1F464;</div>
+        </td>
+        <td style="vertical-align: top; padding-left: 16px;">
+          <div style="font-size: 17px; font-weight: 700; color: #26394F;">{{firstName}} {{lastName}}</div>
+          <div style="font-size: 13px; color: #888; margin-top: 2px;">{{time}}</div>
+        </td>
+      </tr>
+    </table>
+
+    <!-- Message (optional on the form: only render when present) -->
+    {{#message}}
+    <div style="margin-bottom: 28px;">
+      <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #96B3AD; font-weight: 700; margin-bottom: 8px;">Message</div>
+      <div style="font-size: 15px; color: #333; line-height: 1.6; background-color: #f9f9f9; padding: 16px 20px; border-radius: 6px; border-left: 3px solid #AC3F30; white-space: pre-line;">{{message}}</div>
+    </div>
+    {{/message}}
+
+    <!-- Details grid -->
+    <div style="font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #96B3AD; font-weight: 700; margin-bottom: 12px;">Details</div>
+    <table role="presentation" style="width: 100%; border-collapse: collapse;">
+      <tr>
+        <td style="padding: 12px 16px; font-size: 13px; color: #888; font-weight: 600; width: 140px; border-bottom: 1px solid #f0f0f0;">Phone</td>
+        <td style="padding: 12px 16px; font-size: 14px; color: #26394F; border-bottom: 1px solid #f0f0f0;">
+          <a href="tel:{{phone}}" style="color: #AC3F30; text-decoration: none;">{{phone}}</a>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding: 12px 16px; font-size: 13px; color: #888; font-weight: 600; border-bottom: 1px solid #f0f0f0;">Email</td>
+        <td style="padding: 12px 16px; font-size: 14px; color: #26394F; border-bottom: 1px solid #f0f0f0;">
+          <a href="mailto:{{email}}" style="color: #AC3F30; text-decoration: none;">{{email}}</a>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding: 12px 16px; font-size: 13px; color: #888; font-weight: 600; border-bottom: 1px solid #f0f0f0;">Postal code</td>
+        <td style="padding: 12px 16px; font-size: 14px; color: #26394F; border-bottom: 1px solid #f0f0f0;">{{postalCode}}</td>
+      </tr>
+      {{#students}}
+      <tr>
+        <td style="padding: 12px 16px; font-size: 13px; color: #888; font-weight: 600; border-bottom: 1px solid #f0f0f0;">Student</td>
+        <td style="padding: 12px 16px; font-size: 14px; color: #26394F; border-bottom: 1px solid #f0f0f0;">{{name}}, age {{age}}</td>
+      </tr>
+      {{/students}}
+      {{#instrument}}
+      <tr>
+        <td style="padding: 12px 16px; font-size: 13px; color: #888; font-weight: 600; border-bottom: 1px solid #f0f0f0;">Instrument</td>
+        <td style="padding: 12px 16px; font-size: 14px; color: #26394F; border-bottom: 1px solid #f0f0f0;">{{instrument}}</td>
+      </tr>
+      {{/instrument}}
+      {{#source}}
+      <tr>
+        <td style="padding: 12px 16px; font-size: 13px; color: #888; font-weight: 600; border-bottom: 1px solid #f0f0f0;">Heard about us</td>
+        <td style="padding: 12px 16px; font-size: 14px; color: #26394F; border-bottom: 1px solid #f0f0f0;">{{source}}</td>
+      </tr>
+      {{/source}}
+      {{#referredBy}}
+      <tr>
+        <td style="padding: 12px 16px; font-size: 13px; color: #888; font-weight: 600; border-bottom: 1px solid #f0f0f0;">Referred by</td>
+        <td style="padding: 12px 16px; font-size: 14px; color: #26394F; border-bottom: 1px solid #f0f0f0;">{{referredBy}}</td>
+      </tr>
+      {{/referredBy}}
+      {{#utmSource}}
+      <tr>
+        <td style="padding: 12px 16px; font-size: 13px; color: #888; font-weight: 600;">Campaign link</td>
+        <td style="padding: 12px 16px; font-size: 14px; color: #26394F;">{{utmSource}} / {{utmCampaign}}</td>
+      </tr>
+      {{/utmSource}}
+    </table>
+
+    <!-- Lead tracker copy block: same order as the Leads tab columns -->
+    <div style="margin-top: 28px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #96B3AD; font-weight: 700; margin-bottom: 8px;">For the lead tracker (Leads tab)</div>
+    <div style="font-size: 13px; color: #333; line-height: 1.7; background-color: #f9f9f9; padding: 16px 20px; border-radius: 6px; font-family: Consolas, Menlo, monospace;">
+      Date received: {{date}}<br>
+      Parent name: {{firstName}} {{lastName}}<br>
+      Phone: {{phone}}<br>
+      Email: {{email}}<br>
+      Child's age: {{studentSummary}}<br>
+      Instrument: {{instrument}}<br>
+      Postal code: {{postalCode}}<br>
+      Source: {{source}}<br>
+      Source detail: {{utmCampaign}}<br>
+      Referred by: {{referredBy}}
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <div style="text-align: center; padding: 20px 40px;">
+    <p style="font-size: 12px; color: #bbb; margin: 0;">Maple Key Music Academy — Sent via website registration form</p>
+  </div>
+
+</div>
