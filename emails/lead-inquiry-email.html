@@ -1,5 +1,6 @@
 <!--
-  Lead notification email for the /register free-trial form (MAP-330).
+  Lead notification email for the free-trial form on /register and the home
+  page's #contact section (MAP-330).
   Lives in the EmailJS dashboard (Email Templates), not in the app: paste this
   into the template's HTML editor. Sent by src/components/ContactForm.tsx via
   emailjs.send(), with VITE_EMAILJS_REGISTER_TEMPLATE_ID (falls back to
@@ -75,10 +76,12 @@
         <td style="padding: 12px 16px; font-size: 14px; color: #26394F; border-bottom: 1px solid #f0f0f0;">{{name}}, age {{age}}</td>
       </tr>
       {{/students}}
+      {{#instrument}}
       <tr>
         <td style="padding: 12px 16px; font-size: 13px; color: #888; font-weight: 600; border-bottom: 1px solid #f0f0f0;">Instrument</td>
         <td style="padding: 12px 16px; font-size: 14px; color: #26394F; border-bottom: 1px solid #f0f0f0;">{{instrument}}</td>
       </tr>
+      {{/instrument}}
       {{#source}}
       <tr>
         <td style="padding: 12px 16px; font-size: 13px; color: #888; font-weight: 600; border-bottom: 1px solid #f0f0f0;">Heard about us</td>
