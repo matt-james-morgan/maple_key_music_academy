@@ -1,5 +1,12 @@
 import emailjs from "@emailjs/browser";
-import { type FormEvent, type ReactNode, useId, useRef, useState } from "react";
+import {
+  type FocusEvent,
+  type FormEvent,
+  type ReactNode,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Box,
@@ -25,6 +32,7 @@ import InstagramIcon from "@mui/icons-material/Instagram";
 import YouTubeIcon from "@mui/icons-material/YouTube";
 import { INSTRUMENT_OPTIONS, SOURCE_OPTIONS } from "../data/registerOptions";
 import {
+  checkField,
   fieldErrors,
   MAX_STUDENT_AGE,
   registerSchema,
@@ -96,6 +104,10 @@ const ContactForm = () => {
   const [instrument, setInstrument] = useState("");
   const [sending, setSending] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  // Fields the family has typed in or changed: only these are checked on blur.
+  const edited = useRef(new Set<string>());
+  const [announcement, setAnnouncement] = useState("");
+  const announceTimer = useRef<number | undefined>(undefined);
   // One entry per student row. Ids keep each row's inputs in place when another is removed.
   const nextStudentId = useRef(1);
   const [studentIds, setStudentIds] = useState<number[]>([0]);
@@ -119,6 +131,9 @@ const ContactForm = () => {
     setErrors((prev) =>
       Object.fromEntries(Object.entries(prev).filter(([key]) => !key.startsWith("students."))),
     );
+    for (const key of edited.current) {
+      if (key.startsWith("students.")) edited.current.delete(key);
+    }
     // The removed row's button is gone; move focus to "Add another student" once it renders.
     requestAnimationFrame(() => addStudentRef.current?.focus());
   };
@@ -129,15 +144,48 @@ const ContactForm = () => {
     helperText: errors[key] ? <ErrorText>{errors[key]}</ErrorText> : undefined,
   });
 
-  // Clear a field's error as soon as the family changes it.
-  const clearError = (e: FormEvent<HTMLFormElement>) => {
-    const key = (e.target as HTMLElement).dataset?.field;
-    if (!key || !errors[key]) return;
+  const setFieldError = (key: string, message?: string) =>
     setErrors((prev) => {
+      if (prev[key] === message) return prev;
       const next = { ...prev };
-      delete next[key];
+      if (message) next[key] = message;
+      else delete next[key];
       return next;
     });
+
+  // While typing: note the field was edited, and clear its error until they leave it.
+  const handleEdit = (e: FormEvent<HTMLFormElement>) => {
+    const key = (e.target as HTMLElement).dataset?.field;
+    if (!key) return;
+    edited.current.add(key);
+    if (errors[key]) setFieldError(key);
+  };
+
+  // On leaving a field: check it (only once it has been edited, so tabbing past
+  // an empty field doesn't flag it), and announce a new error to screen readers.
+  const handleBlur = (e: FocusEvent<HTMLFormElement>) => {
+    const el: EventTarget = e.target;
+    if (
+      !(el instanceof HTMLInputElement) &&
+      !(el instanceof HTMLSelectElement) &&
+      !(el instanceof HTMLTextAreaElement)
+    ) {
+      return;
+    }
+    const key = el.dataset.field;
+    if (!key || !edited.current.has(key)) return;
+    const message = checkField(key, el.value);
+    setFieldError(key, message);
+    window.clearTimeout(announceTimer.current);
+    setAnnouncement("");
+    if (message && message !== errors[key]) {
+      const label = el.getAttribute("aria-label") ?? "";
+      // Wait until the screen reader has read the next field before speaking.
+      announceTimer.current = window.setTimeout(
+        () => setAnnouncement(`${label}: ${message}`),
+        500,
+      );
+    }
   };
 
   const sendEmail = (e: FormEvent<HTMLFormElement>) => {
@@ -204,6 +252,7 @@ const ContactForm = () => {
       .then(
         () => {
           form.reset();
+          edited.current.clear();
           setSource(initialSource);
           setInstrument("");
           setStudentIds([nextStudentId.current++]);
@@ -235,8 +284,9 @@ const ContactForm = () => {
             method="post"
             noValidate // Zod checks the form, so the browser's own bubbles don't compete.
             onSubmit={sendEmail}
-            onInput={clearError}
-            onChange={clearError}
+            onInput={handleEdit}
+            onChange={handleEdit}
+            onBlur={handleBlur}
             sx={{ display: "flex", flexDirection: "column", gap: 2 }}
           >
             <Grid container spacing={2}>
@@ -470,7 +520,6 @@ const ContactForm = () => {
               select
               fullWidth
               name="source"
-              required
               value={source}
               onChange={(e) => setSource(e.target.value)}
               {...field("source")}
@@ -483,9 +532,7 @@ const ContactForm = () => {
               }}
               sx={selectSx(!!source)}
             >
-              <option value="" disabled>
-                How Did You Find Us? *
-              </option>
+              <option value="">How Did You Find Us?</option>
               {SOURCE_OPTIONS.map((option) => (
                 <option key={option} value={option}>
                   {option}
@@ -517,6 +564,20 @@ const ContactForm = () => {
             />
             <input type="hidden" name="utmSource" value={utmSource} />
             <input type="hidden" name="utmCampaign" value={utmCampaign} />
+            {/* Reads out an error that appears when the family leaves a field. */}
+            <Box
+              aria-live="polite"
+              sx={{
+                position: "absolute",
+                width: "1px",
+                height: "1px",
+                overflow: "hidden",
+                clip: "rect(0 0 0 0)",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {announcement}
+            </Box>
 
             <Box sx={{ pt: 1 }}>
               <Button
