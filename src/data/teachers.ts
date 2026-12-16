@@ -17,6 +17,7 @@ import BlayneStoneAcoustic from "../assets/blayneStoneAcoustic.jpeg";
 import BlayneStoneLive from "../assets/blayneStoneLive.jpeg";
 import BlayneStoneLive2 from "../assets/blayneStoneLive2.jpeg";
 import AlexWagstaffHeadshot from "../assets/alexWagstaffHeadshot.jpg";
+import BrookeMitchellHeadshot from "../assets/brookeMitchellHeadshot.jpg";
 
 export interface Project {
   name: string;
@@ -202,6 +203,17 @@ const teachers: Teacher[] = [
     location: "Toronto",
     teachingDays: "TBD",
     bio: "Alex Wagstaff is an intuitive and adaptable multi-instrumentalist with an eclectic background playing rock, metal, country, and bluegrass. As a child, he was enamored with toy guitars and keyboards, and has always kept a sense of play and exploration when it comes to music. Alex started out on guitar playing rock music as a young teen, but rapidly branched out to other instruments and styles. He has a flexible, perceptive teaching style built around students' interests and needs.",
+  },
+  {
+    slug: "brooke-mitchell",
+    name: "Brooke Mitchell",
+    firstName: "Brooke",
+    specialty: "Voice, Musical Theatre, Piano, Guitar, Ukulele",
+    image: BrookeMitchellHeadshot,
+    education: "Bachelor's in Music Theatre, Sheridan College",
+    location: "Toronto",
+    teachingDays: "TBD",
+    bio: "Brooke Mitchell is a professional singer, musician, and actor who specializes in teaching voice, piano, guitar and ukulele. Brooke holds a bachelor’s degree in Music Theatre from Sheridan College and has trained at other institutions such as the Lunenburg Academy of Music Performance, Stratford Summer Music, and No Strings Theatre. She has completed multiple artist residencies with Bel Canto Boot Camp, an organization co-founded by world-renowned operatic vocal coaches Rachelle Jonck and Derrick Goff. Brooke is a versatile singer of pop/contemporary music, music theatre, and opera and has performed in multiple works of theatre and opera across the GTA. Brooke also performs with Smile Theatre, where she connects with adults living with dementia, mental health struggles and disabilities through the power of music. Brooke is driven by the student’s curiosity and making lessons and practice fun! She hopes that above all else she can foster a love and appreciation of music through her teaching.",
   },
   {
     slug: "simon-pequegnat",
