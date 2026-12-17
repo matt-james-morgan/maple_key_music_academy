@@ -10,6 +10,7 @@ import FacebookIcon from "@mui/icons-material/Facebook";
 import InstagramIcon from "@mui/icons-material/Instagram";
 import YouTubeIcon from "@mui/icons-material/YouTube";
 import logo from "../assets/logo.png";
+import CurrentYear from "./CurrentYear";
 
 const SOCIAL_LINKS = {
   facebook: "https://www.facebook.com/61580407531156/",
@@ -150,7 +151,7 @@ const Footer = () => {
           <Typography
             sx={{ color: "rgba(255,251,239,0.6)", fontSize: "0.875rem" }}
           >
-            &copy; {new Date().getFullYear()} Maple Key Music Academy. All
+            &copy; <CurrentYear /> Maple Key Music Academy. All
             rights reserved.
           </Typography>
         </Box>

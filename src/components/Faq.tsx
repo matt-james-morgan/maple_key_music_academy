@@ -11,23 +11,17 @@ import {
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { Link } from "react-router-dom";
 import faqSections from "../data/faqs";
+import { faqStructuredData } from "../lib/faqStructuredData";
 
 /** Adds FAQPage structured data while the page is mounted so search engines can show rich results. */
 const useFaqStructuredData = () => {
   useEffect(() => {
+    // The built page already has it in its HTML (see entry-server.tsx).
+    if (document.querySelector("script[data-faq]")) return;
     const script = document.createElement("script");
+    script.dataset.faq = "";
     script.type = "application/ld+json";
-    script.textContent = JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: faqSections.flatMap((section) =>
-        section.faqs.map((faq) => ({
-          "@type": "Question",
-          name: faq.question,
-          acceptedAnswer: { "@type": "Answer", text: faq.answer },
-        })),
-      ),
-    });
+    script.textContent = JSON.stringify(faqStructuredData);
     document.head.appendChild(script);
     return () => script.remove();
   }, []);
