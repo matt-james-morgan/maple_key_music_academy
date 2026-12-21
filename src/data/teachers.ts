@@ -18,6 +18,7 @@ import BlayneStoneLive from "../assets/blayneStoneLive.jpeg";
 import BlayneStoneLive2 from "../assets/blayneStoneLive2.jpeg";
 import AlexWagstaffHeadshot from "../assets/alexWagstaffHeadshot.jpg";
 import BrookeMitchellHeadshot from "../assets/brookeMitchellHeadshot.jpg";
+import RavenDickinsonHeadshot from "../assets/ravenDickinsonHeadshot.jpg";
 
 export interface Project {
   name: string;
@@ -214,6 +215,17 @@ const teachers: Teacher[] = [
     location: "Toronto",
     teachingDays: "TBD",
     bio: "Brooke Mitchell is a professional singer, musician, and actor who specializes in teaching voice, piano, guitar and ukulele. Brooke holds a bachelor’s degree in Music Theatre from Sheridan College and has trained at other institutions such as the Lunenburg Academy of Music Performance, Stratford Summer Music, and No Strings Theatre. She has completed multiple artist residencies with Bel Canto Boot Camp, an organization co-founded by world-renowned operatic vocal coaches Rachelle Jonck and Derrick Goff. Brooke is a versatile singer of pop/contemporary music, music theatre, and opera and has performed in multiple works of theatre and opera across the GTA. Brooke also performs with Smile Theatre, where she connects with adults living with dementia, mental health struggles and disabilities through the power of music. Brooke is driven by the student’s curiosity and making lessons and practice fun! She hopes that above all else she can foster a love and appreciation of music through her teaching.",
+  },
+  {
+    slug: "raven-dickinson",
+    name: "Raven Dickinson",
+    firstName: "Raven",
+    specialty: "Piano, Voice, Ukulele, Guitar",
+    image: RavenDickinsonHeadshot,
+    education: "Musical Theatre, Randolph College",
+    location: "Toronto",
+    teachingDays: "TBD",
+    bio: "Raven Dickinson is a professional actor and singer who has been working with kids for over ten years. Raven is a graduate from Randolph College’s rigorous musical theatre conservatory program. During her education, she honed her skills in acting through song and developed a strong music theory foundation. Since graduating, she has been singing throughout the city. She has worked with Smile Theatre’s serenading program, visiting CAMH, long-term care homes, and various hospitals to bring music and joy to people in isolated areas. More recently, she has been spicing it up, touring throughout Canada and the States as Posh Spice with the Spice Girls tribute band, Wannabe: SGT. Raven has also performed in a variety of theatre productions, including leading roles in The Little Mermaid and Seussical the Musical (T.Y.T.).\n\nSpecializing in piano, voice, ukulele and guitar, Raven believes that music lessons should be fun! Raven encourages her students to follow their interests and tailors her teaching approach to help them meet their goals.",
   },
   {
     slug: "simon-pequegnat",
